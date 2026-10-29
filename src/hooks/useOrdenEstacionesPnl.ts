@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import * as XLSX from 'xlsx'
 import { normalizarNombre } from '../utils/nombreEstacion'
 
@@ -35,4 +35,18 @@ export function useOrdenEstacionesPnl(): EstacionOrden[] {
   }, [])
 
   return orden
+}
+
+// Ordena estaciones de norte a sur según el Excel (mismo orden que la barra lateral).
+// Las que no figuran en el Excel van al final, en el orden en que llegaron.
+export function ordenarSegunPnl<T>(items: T[], orden: EstacionOrden[], nombreDe: (item: T) => string): T[] {
+  if (orden.length === 0) return items
+  const posicion = new Map(orden.map((o, i) => [o.normalizado, i]))
+  const pos = (item: T) => posicion.get(normalizarNombre(nombreDe(item))) ?? orden.length
+  return [...items].sort((a, b) => pos(a) - pos(b))
+}
+
+export function useEstacionesOrdenadas<T>(items: T[], nombreDe: (item: T) => string): T[] {
+  const orden = useOrdenEstacionesPnl()
+  return useMemo(() => ordenarSegunPnl(items, orden, nombreDe), [items, orden, nombreDe])
 }

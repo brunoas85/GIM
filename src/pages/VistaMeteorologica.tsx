@@ -7,9 +7,12 @@ import { Cargando } from '../components/ui/Cargando'
 import { MensajeError } from '../components/ui/MensajeError'
 import { f1, f2 } from '../utils/formato'
 import { formatearFecha, horasDesde } from '../utils/fecha'
+import { estiloTitulo, BORDE_INTERIOR } from '../utils/estiloTablas'
 import type { VistaMeteorItem } from '../types'
 
 const HORAS_LIMITE_DESACTUALIZADO = 24
+
+const COLUMNAS = ['Hora', 'Temp °C', 'HR %', 'Viento km/h', 'Viento 10 m', 'Dirección', 'Lluvia ayer mm']
 
 interface FilaEstacion {
   nombre: string
@@ -78,16 +81,12 @@ export function VistaMeteorologica() {
             <table className="table" style={{ whiteSpace: 'nowrap' }}>
               <thead>
                 <tr>
-                  <th className="text-center align-middle sticky left-0 z-20 border-r border-(--color-divider)" style={{ background: 'var(--color-surface)' }}>
+                  <th className="align-middle sticky left-0 z-20 border-r" style={estiloTitulo()}>
                     Estación
                   </th>
-                  <th className="text-center align-middle">Hora</th>
-                  <th className="text-center align-middle">Temp °C</th>
-                  <th className="text-center align-middle">HR %</th>
-                  <th className="text-center align-middle">Viento km/h</th>
-                  <th className="text-center align-middle">Viento 10 m</th>
-                  <th className="text-center align-middle">Dirección</th>
-                  <th className="text-center align-middle">Lluvia ayer mm</th>
+                  {COLUMNAS.map(col => (
+                    <th key={col} className="align-middle border-l" style={estiloTitulo()}>{col}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -102,14 +101,14 @@ export function VistaMeteorologica() {
                       style={{ cursor: d ? 'pointer' : undefined, color: d ? undefined : 'var(--color-neutral-400)' }}
                     >
                       <td
-                        className="font-medium text-center align-middle sticky left-0 z-10 border-r border-(--color-divider)"
-                        style={{ background: 'var(--color-bg)', color: d ? undefined : 'var(--color-neutral-400)' }}
+                        className="font-medium align-middle sticky left-0 z-10 border-r"
+                        style={{ ...estiloTitulo(), borderBottom: BORDE_INTERIOR, opacity: d ? undefined : 0.7 }}
                       >
                         {nombre}
                         {esSmn && (
                           <span
                             className="ml-1.5 text-[10px] font-semibold tracking-wide"
-                            style={{ color: 'var(--color-neutral-600)' }}
+                            style={{ color: 'var(--color-accent-200)' }}
                           >
                             SMN
                           </span>
@@ -117,7 +116,7 @@ export function VistaMeteorologica() {
                         {desactualizada && (
                           <span
                             className="block text-[10px] font-semibold tracking-wide mt-0.5"
-                            style={{ color: 'var(--color-accent-700)' }}
+                            style={{ color: 'var(--color-accent-200)' }}
                             title={`Sin datos nuevos hace ${Math.floor(horas!)} h`}
                           >
                             ⚠ Estación caída

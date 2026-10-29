@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import * as XLSX from 'xlsx'
 import { Cargando } from './Cargando'
-import { obtenerVistaDatosMeteor } from '../../api/fwi'
+import { obtenerEstaciones, obtenerHistorialRango } from '../../api/fwi'
 import { normalizarNombre } from '../../utils/nombreEstacion'
+import { estiloTitulo, BORDE_INTERIOR } from '../../utils/estiloTablas'
 
 interface FilaEstacion {
   nombre: string
@@ -14,10 +15,15 @@ interface DatosTabla {
   filas: FilaEstacion[]
 }
 
-interface RegistroVivo {
+interface RegistroCalculado {
   nombre: string
-  acumulado: number
+  porAño: Record<number, number>
 }
+
+// Desde este año los totales se calculan sumando la precipitación diaria del historial
+// de cada estación. Los años anteriores salen del Excel (registros históricos cerrados);
+// sus columnas de este año en adelante se ignoran porque son una foto desactualizada.
+const AÑO_INICIO_CALCULO = 2026
 
 // Estaciones con datos de fuente SMN (además de Chapelco, que ya trae el
 // sufijo en el Excel): se agrega la marca para que quede igual de clara.
@@ -30,11 +36,15 @@ function agregarSufijoSmn(nombre: string): string {
   return nombre
 }
 
+function añoDeFecha(fecha: string): number {
+  return parseInt(String(fecha).replace(/-/g, '').slice(0, 4), 10)
+}
+
 export function TablaPrecipitaciones() {
   const [datos, setDatos] = useState<DatosTabla | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [vivoPorEstacion, setVivoPorEstacion] = useState<Record<string, RegistroVivo>>({})
+  const [calculadoPorEstacion, setCalculadoPorEstacion] = useState<Record<string, RegistroCalculado>>({})
 
   const añoActual = new Date().getFullYear()
 
@@ -50,7 +60,10 @@ export function TablaPrecipitaciones() {
 
         // Fila 1 (índice 1): ["", año1, año2, ...]
         const añoRow = rows[1] as (string | number)[]
-        const años = añoRow.slice(1).filter(v => typeof v === 'number' && v > 2000) as number[]
+        const columnas = añoRow.slice(1)
+        const años = columnas.filter(
+          v => typeof v === 'number' && v > 2000 && v < AÑO_INICIO_CALCULO
+        ) as number[]
 
         // Filas 2+: [nombre, val1, val2, ...]
         const filas: FilaEstacion[] = rows.slice(2)
@@ -59,9 +72,9 @@ export function TablaPrecipitaciones() {
           .map(row => {
             const nombre = agregarSufijoSmn(String(row[0]))
             const valores: Record<number, number> = {}
-            años.forEach((año, i) => {
+            columnas.forEach((año, i) => {
               const v = row[i + 1]
-              if (typeof v === 'number') valores[año] = v
+              if (typeof año === 'number' && años.includes(año) && typeof v === 'number') valores[año] = v
             })
             return { nombre, valores }
           })
@@ -75,43 +88,77 @@ export function TablaPrecipitaciones() {
     return () => { cancelado = true }
   }, [])
 
-  // Precipitación acumulada del año en curso: se consulta en vivo para que se actualice día a día
+  // Totales desde AÑO_INICIO_CALCULO: suma de la precipitación diaria del historial,
+  // consultada en vivo para que el año en curso se actualice día a día.
   useEffect(() => {
     let cancelado = false
-    obtenerVistaDatosMeteor()
-      .then(res => {
+    const inicio = `${AÑO_INICIO_CALCULO}0101`
+    const fin = `${añoActual}1231`
+    obtenerEstaciones()
+      .then(estaciones => Promise.all(estaciones.map(e =>
+        obtenerHistorialRango(e.id, inicio, fin)
+          .then(res => {
+            const porAño: Record<number, number> = {}
+            res.datos.forEach(r => {
+              const año = añoDeFecha(r.Date)
+              const ppt = parseFloat(String(r.PPT))
+              if (isNaN(año) || isNaN(ppt)) return
+              porAño[año] = (porAño[año] ?? 0) + ppt
+            })
+            return { nombre: e.nombre, porAño }
+          })
+          .catch(() => null)
+      )))
+      .then(resultados => {
         if (cancelado) return
-        const mapa: Record<string, RegistroVivo> = {}
-        res.data.forEach(e => {
-          mapa[normalizarNombre(e.estacion)] = { nombre: e.estacion, acumulado: e.acumulado }
+        const mapa: Record<string, RegistroCalculado> = {}
+        resultados.forEach(r => {
+          if (r) mapa[normalizarNombre(r.nombre)] = r
         })
-        setVivoPorEstacion(mapa)
+        setCalculadoPorEstacion(mapa)
       })
       .catch(() => {})
     return () => { cancelado = true }
-  }, [])
+  }, [añoActual])
 
-  const años = useMemo(() => {
-    const base = datos?.años ?? []
-    return base.includes(añoActual) ? base : [...base, añoActual]
-  }, [datos, añoActual])
+  const añosCalculados = useMemo(
+    () => Array.from({ length: añoActual - AÑO_INICIO_CALCULO + 1 }, (_, i) => AÑO_INICIO_CALCULO + i),
+    [añoActual]
+  )
+
+  const años = useMemo(
+    () => [...(datos?.años ?? []), ...añosCalculados],
+    [datos, añosCalculados]
+  )
 
   const filas = useMemo(() => {
     const base = datos?.filas ?? []
     const clavesBase = new Set(base.map(f => normalizarNombre(f.nombre)))
 
+    const valoresCalculados = (c: RegistroCalculado) =>
+      Object.fromEntries(
+        añosCalculados
+          .filter(año => c.porAño[año] != null)
+          .map(año => [año, Math.round(c.porAño[año])])
+      )
+
     const actualizadas = base.map(f => {
-      const vivo = vivoPorEstacion[normalizarNombre(f.nombre)]
-      if (!vivo) return f
-      return { ...f, valores: { ...f.valores, [añoActual]: vivo.acumulado } }
+      const calculado = calculadoPorEstacion[normalizarNombre(f.nombre)]
+      if (!calculado) return f
+      return { ...f, valores: { ...f.valores, ...valoresCalculados(calculado) } }
     })
 
-    const nuevas: FilaEstacion[] = Object.entries(vivoPorEstacion)
+    const nuevas: FilaEstacion[] = Object.entries(calculadoPorEstacion)
       .filter(([clave]) => !clavesBase.has(clave))
-      .map(([, v]) => ({ nombre: agregarSufijoSmn(v.nombre), valores: { [añoActual]: v.acumulado } }))
+      .map(([, c]) => ({ nombre: agregarSufijoSmn(c.nombre), valores: valoresCalculados(c) }))
 
     return [...actualizadas, ...nuevas]
-  }, [datos, vivoPorEstacion, añoActual])
+  }, [datos, calculadoPorEstacion, añosCalculados])
+
+  const estiloEncabezado = (primera: boolean) => ({
+    ...estiloTitulo(primera ? 'left' : 'center'),
+    borderLeft: primera ? undefined : BORDE_INTERIOR,
+  })
 
   return (
     <div className="flex flex-col h-full">
@@ -132,17 +179,17 @@ export function TablaPrecipitaciones() {
           <table className="table">
             <thead>
               <tr>
-                <th className="text-left sticky top-0 z-[2]" style={{ background: 'var(--color-surface)' }}>
+                <th className="sticky top-0 z-[2]" style={estiloEncabezado(true)}>
                   Estación
                 </th>
                 {años.map(año => (
-                  <th key={año} className="text-right sticky top-0 z-[2] tabular-nums" style={{ background: 'var(--color-surface)' }}>
+                  <th key={año} className="sticky top-0 z-[2] tabular-nums" style={estiloEncabezado(false)}>
                     {año}
                     {año === añoActual && (
                       <span
                         title="Se actualiza día a día"
                         className="inline-block w-1.5 h-1.5 ml-1.5 align-middle"
-                        style={{ background: 'var(--color-accent)' }}
+                        style={{ background: '#fff' }}
                       />
                     )}
                   </th>
@@ -156,7 +203,7 @@ export function TablaPrecipitaciones() {
                     {f.nombre}
                   </td>
                   {años.map(año => (
-                    <td key={año} className="text-right tabular-nums whitespace-nowrap">
+                    <td key={año} className="text-center tabular-nums whitespace-nowrap">
                       {f.valores[año] != null ? (
                         f.valores[año]
                       ) : (

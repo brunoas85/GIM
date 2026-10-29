@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useEstaciones } from '../../hooks/useEstaciones'
-import { useOrdenEstacionesPnl } from '../../hooks/useOrdenEstacionesPnl'
-import { normalizarNombre } from '../../utils/nombreEstacion'
+import { useOrdenEstacionesPnl, ordenarSegunPnl } from '../../hooks/useOrdenEstacionesPnl'
 import { obtenerConfigEstado } from '../../utils/fwi'
 import { f1 } from '../../utils/formato'
 import type { ResumenEstacion } from '../../types'
@@ -40,25 +39,11 @@ function ContenidoBarra({ alNavegar }: { alNavegar?: () => void }) {
     alNavegar?.()
   }
 
-  // Mismo orden que la tabla de Variables meteorológicas y Precipitaciones anuales.
-  const ordenadas = useMemo((): ResumenEstacion[] => {
-    if (orden.length === 0) return estaciones
-
-    const porNombre = new Map(estaciones.map(e => [normalizarNombre(e.nombre), e]))
-    const usadas = new Set<string>()
-
-    const enOrden = orden
-      .map(o => {
-        const e = porNombre.get(o.normalizado)
-        if (e) usadas.add(o.normalizado)
-        return e
-      })
-      .filter((e): e is ResumenEstacion => e != null)
-
-    const extras = estaciones.filter(e => !usadas.has(normalizarNombre(e.nombre)))
-
-    return [...enOrden, ...extras]
-  }, [estaciones, orden])
+  // De norte a sur: mismo orden que el panel, Variables meteorológicas y Precipitaciones anuales.
+  const ordenadas = useMemo(
+    () => ordenarSegunPnl(estaciones, orden, (e: ResumenEstacion) => e.nombre),
+    [estaciones, orden]
+  )
 
   const q = filtro.trim().toLowerCase()
   const lista = ordenadas
