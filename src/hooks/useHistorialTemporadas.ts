@@ -1,15 +1,16 @@
 import { useState, useEffect, useMemo } from 'react'
 import { obtenerHistorial } from '../api/fwi'
+import { temporadaDeFecha } from '../utils/fecha'
 import type { RegistroHistorial } from '../types'
 
-export interface ResultadoAño {
+export interface ResultadoTemporada {
   registros: RegistroHistorial[]
   error: string | null
 }
 
-// Carga el historial completo de la estación una sola vez y filtra por año
-// en memoria. Esto evita race conditions y problemas con el endpoint /rango.
-export function useHistorialAnual(id: string, años: number[]) {
+// Carga el historial completo de la estación una sola vez y filtra por temporada
+// (septiembre a agosto) en memoria. Esto evita race conditions y problemas con el endpoint /rango.
+export function useHistorialTemporadas(id: string, temporadas: number[]) {
   const [todosLosRegistros, setTodosLosRegistros] = useState<RegistroHistorial[]>([])
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
@@ -28,22 +29,19 @@ export function useHistorialAnual(id: string, años: number[]) {
     return () => { cancelado = true }
   }, [id])
 
-  const resultados = useMemo((): Record<number, ResultadoAño> => {
+  const resultados = useMemo((): Record<number, ResultadoTemporada> => {
     if (errorCarga) {
       return Object.fromEntries(
-        años.map(año => [año, { registros: [], error: errorCarga }])
+        temporadas.map(t => [t, { registros: [], error: errorCarga }])
       )
     }
     return Object.fromEntries(
-      años.map(año => {
-        const registros = todosLosRegistros.filter(r => {
-          const yrStr = String(r.Date ?? '').replace(/-/g, '').slice(0, 4)
-          return parseInt(yrStr, 10) === año
-        })
-        return [año, { registros, error: null }]
+      temporadas.map(t => {
+        const registros = todosLosRegistros.filter(r => temporadaDeFecha(String(r.Date ?? '')) === t)
+        return [t, { registros, error: null }]
       })
     )
-  }, [todosLosRegistros, años, errorCarga])
+  }, [todosLosRegistros, temporadas, errorCarga])
 
   return { resultados, cargando, registrosCompletos: todosLosRegistros }
 }

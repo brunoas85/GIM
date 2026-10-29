@@ -40,6 +40,17 @@ export function claveDiaMes(fecha: string): string | null {
   return `${String(p.mes + 1).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`
 }
 
+// La temporada de incendios va de septiembre a agosto del año siguiente
+// (no es año calendario). Se identifica por el año en que empieza.
+export const MES_INICIO_TEMPORADA = 9
+
+// Año de inicio de la temporada a la que pertenece la fecha
+export function temporadaDeFecha(fecha: string): number | null {
+  const p = parsearFecha(fecha)
+  if (!p) return null
+  return p.mes + 1 >= MES_INICIO_TEMPORADA ? p.anio : p.anio - 1
+}
+
 function fechaHoraADate(fecha: string, hora: string): Date | null {
   const p = parsearFecha(fecha)
   if (!p) return null

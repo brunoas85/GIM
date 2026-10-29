@@ -1,22 +1,24 @@
 import { useState, useMemo } from 'react'
-import { useHistorialAnual } from '../../hooks/useHistorialAnual'
+import { useHistorialTemporadas } from '../../hooks/useHistorialTemporadas'
 import { GraficoLinea } from './GraficoLinea'
 import { Cargando } from '../ui/Cargando'
-import { agregarPorDia, redondearMax, DIAS_DEL_ANIO } from '../../utils/series'
+import { agregarPorDia, redondearMax, DIAS_DE_TEMPORADA, temporadaActual, etiquetaTemporada } from '../../utils/series'
 import type { RegistroHistorial } from '../../types'
 
-const AÑO_ACTUAL = new Date().getFullYear()
-const AÑO_INICIO_RED = 2022
-const AÑOS_DISPONIBLES = Array.from(
-  { length: AÑO_ACTUAL - AÑO_INICIO_RED + 1 },
-  (_, i) => AÑO_INICIO_RED + i
+// Las series se agrupan por temporada (septiembre a agosto), identificada por su año de inicio.
+// Los primeros registros de la red son de septiembre de 2021.
+const TEMPORADA_ACTUAL = temporadaActual()
+const TEMPORADA_INICIO_RED = 2021
+const TEMPORADAS_DISPONIBLES = Array.from(
+  { length: TEMPORADA_ACTUAL - TEMPORADA_INICIO_RED + 1 },
+  (_, i) => TEMPORADA_INICIO_RED + i
 )
 // Paleta cualitativa: colores de familias (hue) bien separadas entre sí,
-// no variaciones de tono de un mismo color, para que cada año se distinga
+// no variaciones de tono de un mismo color, para que cada temporada se distinga
 // de un vistazo aunque haya varias curvas superpuestas.
 const PALETA = ['#0ea5e9', '#f59e0b', '#16a34a', '#7c3aed', '#dc2626', '#0891b2']
 const COLORES: Record<number, string> = Object.fromEntries(
-  AÑOS_DISPONIBLES.map((año, i) => [año, PALETA[i % PALETA.length]])
+  TEMPORADAS_DISPONIBLES.map((t, i) => [t, PALETA[i % PALETA.length]])
 )
 
 export interface ConfigGrafico {
@@ -37,18 +39,18 @@ interface Props {
 }
 
 export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas = true, disposicion = 'vertical', escalaFija = false }: Props) {
-  const [añosSeleccionados, setAñosSeleccionados] = useState<number[]>([
-    AÑO_ACTUAL - 1,
-    AÑO_ACTUAL,
+  const [temporadasSeleccionadas, setTemporadasSeleccionadas] = useState<number[]>([
+    TEMPORADA_ACTUAL - 1,
+    TEMPORADA_ACTUAL,
   ])
 
-  const { resultados, cargando, registrosCompletos } = useHistorialAnual(id, añosSeleccionados)
+  const { resultados, cargando, registrosCompletos } = useHistorialTemporadas(id, temporadasSeleccionadas)
 
-  const alternarAño = (año: number) => {
-    setAñosSeleccionados(prev =>
-      prev.includes(año)
-        ? prev.filter(a => a !== año)
-        : [...prev, año].sort()
+  const alternarTemporada = (t: number) => {
+    setTemporadasSeleccionadas(prev =>
+      prev.includes(t)
+        ? prev.filter(a => a !== t)
+        : [...prev, t].sort()
     )
   }
 
@@ -66,25 +68,25 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
 
   const datosGraficos = useMemo(() => {
     return graficos.map(cfg => {
-      const agregadosPorAño: Record<number, Record<string, number | null>> = {}
-      añosSeleccionados.forEach(año => {
-        const res = resultados[año]
+      const agregadosPorTemporada: Record<number, Record<string, number | null>> = {}
+      temporadasSeleccionadas.forEach(t => {
+        const res = resultados[t]
         if (res?.registros?.length) {
-          agregadosPorAño[año] = agregarPorDia(res.registros, cfg.getter, cfg.esSuma)
+          agregadosPorTemporada[t] = agregarPorDia(res.registros, cfg.getter, cfg.esSuma)
         }
       })
 
-      const puntos = DIAS_DEL_ANIO.map(dia => {
+      const puntos = DIAS_DE_TEMPORADA.map(dia => {
         const punto: Record<string, string | number | null> = { dia }
-        añosSeleccionados.forEach(año => {
-          const raw = agregadosPorAño[año]?.[dia] ?? null
-          punto[String(año)] = raw !== null ? parseFloat(raw.toFixed(2)) : null
+        temporadasSeleccionadas.forEach(t => {
+          const raw = agregadosPorTemporada[t]?.[dia] ?? null
+          punto[String(t)] = raw !== null ? parseFloat(raw.toFixed(2)) : null
         })
         return punto
       })
 
       const tieneDatos = puntos.some(p =>
-        añosSeleccionados.some(año => p[String(año)] !== null)
+        temporadasSeleccionadas.some(t => p[String(t)] !== null)
       )
 
       return {
@@ -96,7 +98,7 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
         tieneDatos,
       }
     })
-  }, [resultados, añosSeleccionados, graficos])
+  }, [resultados, temporadasSeleccionadas, graficos])
 
   const maxComunResto = useMemo(() => {
     if (!homologarEscalas) return 0
@@ -104,17 +106,17 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
     datosGraficos.forEach(g => {
       if (g.dominioFijo) return
       g.puntos.forEach(p => {
-        añosSeleccionados.forEach(año => {
-          const v = p[String(año)]
+        temporadasSeleccionadas.forEach(t => {
+          const v = p[String(t)]
           if (typeof v === 'number' && v > max) max = v
         })
       })
     })
     return redondearMax(max)
-  }, [datosGraficos, añosSeleccionados, homologarEscalas])
+  }, [datosGraficos, temporadasSeleccionadas, homologarEscalas])
 
-  // Dominio fijo por gráfico calculado sobre TODO el historial (no solo los años tildados),
-  // para que la escala de cada índice no cambie al activar/desactivar años.
+  // Dominio fijo por gráfico calculado sobre TODO el historial (no solo las temporadas tildadas),
+  // para que la escala de cada índice no cambie al activar/desactivar temporadas.
   const dominiosFijosPorGrafico = useMemo(() => {
     if (!escalaFija) return {}
     const doms: Record<string, [number, number]> = {}
@@ -130,16 +132,16 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
     return doms
   }, [escalaFija, graficos, registrosCompletos])
 
-  // Botones de año reutilizables (se pasan al modal de cada gráfico)
-  const botonesAño = (
+  // Botones de temporada reutilizables (se pasan al modal de cada gráfico)
+  const botonesTemporada = (
     <>
-      {AÑOS_DISPONIBLES.map((año, i) => {
-        const activo = añosSeleccionados.includes(año)
-        const conteo = conteos[año]
+      {TEMPORADAS_DISPONIBLES.map((t, i) => {
+        const activo = temporadasSeleccionadas.includes(t)
+        const conteo = conteos[t]
         return (
           <button
-            key={año}
-            onClick={() => alternarAño(año)}
+            key={t}
+            onClick={() => alternarTemporada(t)}
             title={conteo !== undefined ? `${conteo} registros` : undefined}
             className="tag"
             style={{
@@ -154,7 +156,7 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
               className="w-2 h-2 shrink-0"
               style={{ background: activo ? PALETA[i] : 'var(--color-neutral-300)' }}
             />
-            {año}
+            {etiquetaTemporada(t)}
             {conteo === 0 && (
               <span className="text-[10px]" style={{ color: 'var(--color-neutral-400)' }}>sin datos</span>
             )}
@@ -173,7 +175,7 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
           </h2>
         )}
         <div className="flex flex-wrap gap-1.5 ml-auto">
-          {botonesAño}
+          {botonesTemporada}
         </div>
       </div>
 
@@ -185,9 +187,9 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
 
       {cargando ? (
         <Cargando mensaje="Cargando datos históricos..." />
-      ) : añosSeleccionados.length === 0 ? (
+      ) : temporadasSeleccionadas.length === 0 ? (
         <p className="text-sm text-center py-10" style={{ color: 'var(--color-neutral-500)' }}>
-          Seleccioná al menos un año.
+          Seleccioná al menos una temporada.
         </p>
       ) : (
         <div className={disposicion === 'horizontal' ? 'grid grid-cols-1 lg:grid-cols-3 gap-5' : 'space-y-5'}>
@@ -198,21 +200,24 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
                   titulo={g.titulo}
                   unidad={g.unidad}
                   datos={g.puntos}
-                  años={añosSeleccionados}
-                  colores={COLORES}
+                  series={temporadasSeleccionadas.map(t => ({
+                    clave: String(t),
+                    nombre: etiquetaTemporada(t),
+                    color: COLORES[t],
+                  }))}
                   esSuma={g.esSuma}
                   dominio={
                     escalaFija
                       ? (g.dominioFijo ?? dominiosFijosPorGrafico[g.titulo])
                       : homologarEscalas ? (g.dominioFijo ?? [0, maxComunResto]) : g.dominioFijo
                   }
-                  controles={botonesAño}
+                  controles={botonesTemporada}
                 />
               ) : (
                 <div className="border-2 border-(--color-divider) p-4">
                   <p className="text-sm font-semibold mb-1">{g.titulo}</p>
                   <p className="text-xs" style={{ color: 'var(--color-neutral-500)' }}>
-                    Sin datos para los años seleccionados.
+                    Sin datos para las temporadas seleccionadas.
                   </p>
                 </div>
               )}

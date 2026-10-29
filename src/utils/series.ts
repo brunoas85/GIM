@@ -1,13 +1,24 @@
 import type { RegistroHistorial } from '../types'
-import { claveDiaMes } from './fecha'
+import { claveDiaMes, MES_INICIO_TEMPORADA } from './fecha'
 
-// Claves "MM-DD" de los 366 días del año (incluye 29/02 para años bisiestos)
+// Claves "MM-DD" de los 366 días de una temporada, de 01/09 a 31/08
+// (incluye 29/02 para años bisiestos)
 const DIAS_POR_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-export const DIAS_DEL_ANIO: string[] = DIAS_POR_MES.flatMap((dias, mes) =>
-  Array.from({ length: dias }, (_, i) => `${String(mes + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`)
+const MESES_TEMPORADA = Array.from({ length: 12 }, (_, i) => (MES_INICIO_TEMPORADA - 1 + i) % 12)
+export const DIAS_DE_TEMPORADA: string[] = MESES_TEMPORADA.flatMap(mes =>
+  Array.from({ length: DIAS_POR_MES[mes] }, (_, i) => `${String(mes + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`)
 )
 
-export const INICIOS_MES: string[] = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}-01`)
+// Año de inicio de la temporada en curso
+export function temporadaActual(hoy = new Date()): number {
+  const año = hoy.getFullYear()
+  return hoy.getMonth() + 1 >= MES_INICIO_TEMPORADA ? año : año - 1
+}
+
+// "2025-26" para la temporada que empieza en septiembre de 2025
+export function etiquetaTemporada(inicio: number): string {
+  return `${inicio}-${String((inicio + 1) % 100).padStart(2, '0')}`
+}
 
 export function agregarPorDia(
   datos: RegistroHistorial[],

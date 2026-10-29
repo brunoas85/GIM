@@ -38,7 +38,7 @@ export function GraficosAnuales({ id }: Props) {
   return (
     <GraficosSeriesAnuales
       id={id}
-      titulo="Análisis anual"
+      titulo="Análisis por temporada"
       graficos={GRAFICOS}
       disposicion="horizontal"
     />
