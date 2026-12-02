@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
+import { NavLink } from 'react-router-dom'
 import { VISTAS } from './BarraLateral'
 
 function claseVista({ isActive }: { isActive: boolean }) {
@@ -9,17 +8,8 @@ function claseVista({ isActive }: { isActive: boolean }) {
 
 export function MenuMovil() {
   const [abierto, setAbierto] = useState(false)
-  const { logout } = useAuth()
-  const navigate = useNavigate()
-
   function cerrar() {
     setAbierto(false)
-  }
-
-  function cerrarSesion() {
-    logout()
-    navigate('/login')
-    cerrar()
   }
 
   return (
@@ -45,10 +35,6 @@ export function MenuMovil() {
                 {v.etiqueta}
               </NavLink>
             ))}
-            <div className="h-px my-1" style={{ background: 'var(--color-divider)' }} />
-            <button onClick={cerrarSesion} className="btn btn-ghost w-full justify-start text-sm">
-              Cerrar sesión
-            </button>
           </div>
         </>
       )}

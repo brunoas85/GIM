@@ -36,7 +36,12 @@ export function TarjetaEstacion({ estacion, altitud }: Props) {
         <span className="text-xs tabular-nums" style={{ color: 'var(--color-neutral-700)' }}>
           {altitud ? `${altitud} m · ` : ''}{estacion.id}
         </span>
-        <span className="font-heading font-extrabold text-3xl leading-none tabular-nums">{f1(estacion.fwi)}</span>
+        <span className="flex flex-col items-end">
+          <span className="text-[11px] font-semibold tracking-[0.12em] uppercase mb-1" style={{ color: 'var(--color-neutral-700)' }}>
+            FWI
+          </span>
+          <span className="font-heading font-extrabold text-3xl leading-none tabular-nums">{f1(estacion.fwi)}</span>
+        </span>
       </span>
     </button>
   )

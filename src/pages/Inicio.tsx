@@ -3,6 +3,7 @@ import { useEstaciones } from '../hooks/useEstaciones'
 import { useConfigEstaciones } from '../hooks/useConfigEstaciones'
 import { useEstacionesOrdenadas } from '../hooks/useOrdenEstacionesPnl'
 import { TarjetaEstacion } from '../components/ui/TarjetaEstacion'
+import { TarjetaReferencias } from '../components/ui/TarjetaReferencias'
 import { MapaEstaciones } from '../components/ui/MapaEstaciones'
 import { TablaPrecipitaciones } from '../components/ui/TablaPrecipitaciones'
 import { Cargando } from '../components/ui/Cargando'
@@ -48,6 +49,7 @@ export function Inicio() {
                   altitud={config[estacion.id]?.altitud}
                 />
               ))}
+              <TarjetaReferencias />
             </div>
           </section>
         </>

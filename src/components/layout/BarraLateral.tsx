@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
 import { useEstaciones } from '../../hooks/useEstaciones'
 import { useOrdenEstacionesPnl, ordenarSegunPnl } from '../../hooks/useOrdenEstacionesPnl'
 import { obtenerConfigEstado } from '../../utils/fwi'
@@ -22,17 +21,11 @@ function claseVista({ isActive }: { isActive: boolean }) {
 }
 
 function ContenidoBarra({ alNavegar }: { alNavegar?: () => void }) {
-  const { usuario, logout } = useAuth()
   const navigate = useNavigate()
   const { id: idActivo } = useParams<{ id: string }>()
   const { estaciones } = useEstaciones()
   const orden = useOrdenEstacionesPnl()
   const [filtro, setFiltro] = useState('')
-
-  function cerrarSesion() {
-    logout()
-    navigate('/login')
-  }
 
   function ir(id: string) {
     navigate(`/estacion/${id}`)
@@ -107,13 +100,7 @@ function ContenidoBarra({ alNavegar }: { alNavegar?: () => void }) {
       </div>
 
       <div className="border-t-2 border-(--color-divider) px-5 py-3 mb-[30px]">
-        {usuario && (
-          <p className="text-xs mb-1" style={{ color: 'var(--color-neutral-700)' }}>{usuario}</p>
-        )}
-        <button onClick={cerrarSesion} className="btn btn-ghost text-sm px-0">
-          Cerrar sesión
-        </button>
-        <p className="text-[10px] tracking-wide mt-1" style={{ color: 'var(--color-neutral-600)' }}>
+        <p className="text-[10px] tracking-wide" style={{ color: 'var(--color-neutral-600)' }}>
           Desarrollado por bRuno´s | Versión 1.0 (Beta) - Proyecto Modelo
         </p>
       </div>
