@@ -5,7 +5,7 @@ import { obtenerConfigEstado, RANGOS_FWI } from '../../utils/fwi'
 export function TarjetaReferencias() {
   return (
     <div
-      className="w-full px-4.5 pt-4 pb-4.5"
+      className="w-full h-full px-4.5 pt-4 pb-4.5"
       style={{
         background: 'var(--color-bg)',
         borderTop: '4px solid var(--color-divider)',

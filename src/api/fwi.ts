@@ -10,7 +10,9 @@ import type {
   RespuestaClimaActualSmn,
 } from '../types'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://181.114.143.184:4102/api'
+// Por defecto se usa /api, que el proxy de Vite (desarrollo) y el rewrite de Vercel
+// (producción) redirigen al servidor. La IP directa la bloquea el navegador (CORS).
+const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 function manejarRespuesta(respuesta: Response) {
   if (!respuesta.ok) throw new Error(`Error ${respuesta.status}: ${respuesta.statusText}`)

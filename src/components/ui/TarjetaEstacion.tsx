@@ -15,7 +15,7 @@ export function TarjetaEstacion({ estacion, altitud }: Props) {
   return (
     <button
       onClick={() => navigate(`/estacion/${estacion.id}`)}
-      className="text-left border-0 cursor-pointer w-full px-4.5 pt-4 pb-4.5"
+      className="text-left border-0 cursor-pointer w-full h-full flex flex-col px-4.5 pt-4 pb-4.5"
       style={{
         background: 'var(--color-bg)',
         borderTop: `4px solid ${config.tono}`,
@@ -32,7 +32,7 @@ export function TarjetaEstacion({ estacion, altitud }: Props) {
       <span className="block mt-2.5 font-heading font-extrabold text-xl leading-tight tracking-[-0.015em] overflow-hidden text-ellipsis whitespace-nowrap">
         {estacion.nombre}
       </span>
-      <span className="flex items-end justify-between mt-3">
+      <span className="flex items-end justify-between mt-auto pt-3">
         <span className="text-xs tabular-nums" style={{ color: 'var(--color-neutral-700)' }}>
           {altitud ? `${altitud} m · ` : ''}{estacion.id}
         </span>

@@ -7,6 +7,11 @@ import { MensajeError } from '../components/ui/MensajeError'
 import { f1, f2 } from '../utils/formato'
 import { formatearFecha } from '../utils/fecha'
 import { obtenerConfigEstado } from '../utils/fwi'
+import { IDS_SMN } from '../hooks/useVistaDatosMeteor'
+
+// El backend guarda el registro SMN a las 13:00, pero el FWI se calcula
+// con la medición de las 12:00: se muestra la hora real del cálculo.
+const HORA_CALCULO_SMN = '12:00'
 
 type Formateador = (valor: string | number | undefined | null) => string
 
@@ -51,7 +56,9 @@ function FilaEstacion({ id, onQuitar }: { id: string; onQuitar: () => void }) {
         <div className="flex flex-col items-center">
           <div className="font-semibold text-sm">{estacion.nombre}</div>
           <InsigniaFwi estado={estacion['Estado FWI']} tamaño="sm" />
-          <div className="text-xs mt-1" style={{ color: 'var(--color-neutral-600)' }}>{formatearFecha(estacion.Date)} · {estacion.Hora}</div>
+          <div className="text-xs mt-1" style={{ color: 'var(--color-neutral-600)' }}>
+            {formatearFecha(estacion.Date)} · {IDS_SMN.has(id) ? HORA_CALCULO_SMN : estacion.Hora}
+          </div>
           <button onClick={onQuitar} className="btn btn-ghost text-xs mt-1 px-0">
             Quitar
           </button>
