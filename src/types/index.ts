@@ -100,6 +100,8 @@ export interface VistaMeteorItem {
   viento_10m: number
   direccion: string
   lluvia_ayer: number
+  // Solo en la vista en vivo: true/false según la precipitación de WU; null si no hay dato (SMN, estación caída)
+  llovio_hoy?: boolean | null
   acumulado: number
   fecha: string
   hora: string
