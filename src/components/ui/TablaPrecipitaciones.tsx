@@ -17,6 +17,7 @@ interface DatosTabla {
 
 interface RegistroCalculado {
   nombre: string
+  desde: number
   porAño: Record<number, number>
 }
 
@@ -24,6 +25,12 @@ interface RegistroCalculado {
 // de cada estación. Los años anteriores salen del Excel (registros históricos cerrados);
 // sus columnas de este año en adelante se ignoran porque son una foto desactualizada.
 const AÑO_INICIO_CALCULO = 2026
+
+// Estaciones que no están en el Excel: sus años anteriores también se calculan
+// desde el historial de la BD (id de estación → primer año a calcular).
+const INICIO_CALCULO_POR_ESTACION: Record<string, number> = {
+  '87765': 2024, // Bariloche (SMN)
+}
 
 // Estaciones con datos de fuente SMN (además de Chapelco, que ya trae el
 // sufijo en el Excel): se agrega la marca para que quede igual de clara.
@@ -92,11 +99,11 @@ export function TablaPrecipitaciones() {
   // consultada en vivo para que el año en curso se actualice día a día.
   useEffect(() => {
     let cancelado = false
-    const inicio = `${AÑO_INICIO_CALCULO}0101`
     const fin = `${añoActual}1231`
     obtenerEstaciones()
-      .then(estaciones => Promise.all(estaciones.map(e =>
-        obtenerHistorialRango(e.id, inicio, fin)
+      .then(estaciones => Promise.all(estaciones.map(e => {
+        const desde = INICIO_CALCULO_POR_ESTACION[e.id] ?? AÑO_INICIO_CALCULO
+        return obtenerHistorialRango(e.id, `${desde}0101`, fin)
           .then(res => {
             const porAño: Record<number, number> = {}
             res.datos.forEach(r => {
@@ -105,10 +112,10 @@ export function TablaPrecipitaciones() {
               if (isNaN(año) || isNaN(ppt)) return
               porAño[año] = (porAño[año] ?? 0) + ppt
             })
-            return { nombre: e.nombre, porAño }
+            return { nombre: e.nombre, desde, porAño }
           })
           .catch(() => null)
-      )))
+      })))
       .then(resultados => {
         if (cancelado) return
         const mapa: Record<string, RegistroCalculado> = {}
@@ -137,8 +144,9 @@ export function TablaPrecipitaciones() {
 
     const valoresCalculados = (c: RegistroCalculado) =>
       Object.fromEntries(
-        añosCalculados
-          .filter(año => c.porAño[año] != null)
+        Object.keys(c.porAño)
+          .map(Number)
+          .filter(año => año >= c.desde && año <= añoActual)
           .map(año => [año, Math.round(c.porAño[año])])
       )
 
@@ -153,7 +161,7 @@ export function TablaPrecipitaciones() {
       .map(([, c]) => ({ nombre: agregarSufijoSmn(c.nombre), valores: valoresCalculados(c) }))
 
     return [...actualizadas, ...nuevas]
-  }, [datos, calculadoPorEstacion, añosCalculados])
+  }, [datos, calculadoPorEstacion, añoActual])
 
   const estiloEncabezado = (primera: boolean) => ({
     ...estiloTitulo(primera ? 'left' : 'center'),

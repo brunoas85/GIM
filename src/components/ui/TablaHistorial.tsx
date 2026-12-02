@@ -74,9 +74,6 @@ export function TablaHistorial({ id, nombre }: Props) {
 
         {datos.length > 0 && (
           <div className="flex gap-2 ml-auto">
-            <a href={`/api/estacion/${id}/descargar`} download className="btn btn-secondary text-sm">
-              CSV
-            </a>
             <button onClick={() => exportarExcel(datos, nombreArchivo)} className="btn btn-secondary text-sm">
               Excel
             </button>
