@@ -12,7 +12,7 @@ import type { VistaMeteorItem } from '../types'
 
 const HORAS_LIMITE_DESACTUALIZADO = 24
 
-const COLUMNAS = ['Hora', 'Temp °C', 'HR %', 'Viento en sup. km/h', 'Viento a 10 mts de altura', 'Dirección', 'Lluvia ayer mm', 'Llueve']
+const COLUMNAS = ['Hora', 'Temp °C', 'HR %', 'Viento en sup. km/h', 'Viento a 10 mts de altura', 'Dirección', 'Lluvia ayer mm', '¿Llueve ahora?']
 
 interface FilaEstacion {
   nombre: string
