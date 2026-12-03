@@ -5,11 +5,14 @@ import {
   useYAxisInverseScale, type InverseScaleFunction, type MouseHandlerDataParam,
 } from 'recharts'
 import { ModalAmpliado } from '../ui/ModalAmpliado'
+import { TooltipSeries } from './TooltipSeries'
 
 export interface SerieGrafico {
   clave: string
   nombre: string
   color: string
+  // Patrón de trazo (strokeDasharray); sin valor, línea continua
+  trazo?: string
 }
 
 interface Props {
@@ -20,6 +23,10 @@ interface Props {
   esSuma?: boolean
   dominio?: [number, number]
   controles?: ReactNode
+  // Reemplaza el texto "valor diario" / "acumulado diario" de la tarjeta
+  subtitulo?: string
+  // Alto del gráfico en la tarjeta compacta (px)
+  alto?: number
 }
 
 // Punto donde empieza o termina el arrastre: índice del día (eje X) y valor del eje Y
@@ -51,7 +58,7 @@ function CapturaEscalaY({ alCambiar }: { alCambiar: (escala: InverseScaleFunctio
   return null
 }
 
-export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, controles }: Props) {
+export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, controles, subtitulo, alto = 300 }: Props) {
   const [expandido, setExpandido] = useState(false)
 
   const [inicioSel, setInicioSel] = useState<PuntoSeleccion | null>(null)
@@ -176,6 +183,7 @@ export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, c
     ? (String(pasoLindo(zoom.dominioY[1] - zoom.dominioY[0])).split('.')[1] ?? '').length
     : 0
 
+  const conTrazos = series.some(s => s.trazo)
   const lineas = series.map(s => (
     <Line
       key={s.clave}
@@ -184,6 +192,9 @@ export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, c
       name={s.nombre}
       stroke={s.color}
       strokeWidth={2}
+      strokeDasharray={s.trazo}
+      // La leyenda dibuja una línea con el mismo trazo, así la temporada se distingue también ahí
+      legendType={conTrazos ? 'plainline' : undefined}
       dot={false}
       connectNulls
       activeDot={{ r: 4 }}
@@ -191,11 +202,7 @@ export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, c
   ))
 
   const tooltip = (
-    <Tooltip
-      labelFormatter={label => typeof label === 'string' ? formatearEtiquetaDia(label) : label}
-      formatter={value => typeof value === 'number' ? [`${value.toFixed(1)} ${unidad}`, ''] : ['-', '']}
-      contentStyle={{ fontSize: 12, borderRadius: 0, border: '2px solid var(--color-divider)', fontFamily: 'var(--font-body)' }}
-    />
+    <Tooltip content={<TooltipSeries unidad={unidad} series={series} formatearEtiqueta={formatearEtiquetaDia} />} />
   )
 
   const ejeYAmpliado = (
@@ -228,10 +235,10 @@ export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, c
         <div className="flex items-baseline justify-between mb-3">
           <h3 className="font-heading font-extrabold text-sm">{titulo}</h3>
           <span className="text-xs" style={{ color: 'var(--color-neutral-600)' }}>
-            {esSuma ? 'acumulado diario' : 'valor diario'} · {unidad}
+            {subtitulo ?? (esSuma ? 'acumulado diario' : 'valor diario')}{unidad ? ` · ${unidad}` : ''}
           </span>
         </div>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={alto}>
           <LineChart data={datos} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--color-neutral-300)" />
             <XAxis
@@ -247,7 +254,7 @@ export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, c
               tickFormatter={v => `${v}${unidad}`}
             />
             {tooltip}
-            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} formatter={valor => <span style={{ color: 'var(--color-text)' }}>{valor}</span>} />
             {lineas}
           </LineChart>
         </ResponsiveContainer>
@@ -296,7 +303,7 @@ export function GraficoLinea({ titulo, unidad, datos, series, esSuma, dominio, c
                   />
                   {ejeYAmpliado}
                   {tooltip}
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} formatter={valor => <span style={{ color: 'var(--color-text)' }}>{valor}</span>} />
                   {areaSeleccion()}
                   {lineas}
                 </LineChart>
