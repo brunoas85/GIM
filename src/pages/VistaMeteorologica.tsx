@@ -12,7 +12,7 @@ import type { VistaMeteorItem } from '../types'
 
 const HORAS_LIMITE_DESACTUALIZADO = 24
 
-const COLUMNAS = ['Hora', 'Temp °C', 'HR %', 'Viento km/h', 'Viento 10 m', 'Dirección', 'Lluvia ayer mm']
+const COLUMNAS = ['Hora', 'Temp °C', 'HR %', 'Viento en sup. km/h', 'Viento a 10 mts de altura', 'Dirección', 'Lluvia ayer mm', 'Llueve']
 
 interface FilaEstacion {
   nombre: string
@@ -134,9 +134,12 @@ export function VistaMeteorologica() {
                           <td className="text-center align-middle tabular-nums">{f1(d.viento_10m)}</td>
                           <td className="text-center align-middle">{d.direccion}</td>
                           <td className="text-center align-middle tabular-nums">{f2(d.lluvia_ayer)}</td>
+                          <td className="text-center align-middle font-semibold" title={d.llueve == null ? 'Sin dato de lluvia actual' : undefined}>
+                            {d.llueve == null ? '—' : d.llueve ? 'SI' : 'NO'}
+                          </td>
                         </>
                       ) : (
-                        <td colSpan={7} className="text-center align-middle text-xs">Sin estación configurada en el backend</td>
+                        <td colSpan={8} className="text-center align-middle text-xs">Sin estación configurada en el backend</td>
                       )}
                     </tr>
                   )
