@@ -9,8 +9,8 @@ interface ValorVivo {
   temperatura: number
   humedad: number
   viento_kmh: number
-  // Precipitación acumulada del día (WU). El SMN no la informa en vivo: null.
-  precipitacion: number | null
+  // Intensidad de lluvia actual en mm/h (precipRate de WU). El SMN no la informa: null.
+  precipitacionActual: number | null
   direccion: string
   fecha: string
   hora: string
@@ -52,7 +52,7 @@ export function useVistaDatosMeteor() {
             temperatura: v.temperatura,
             humedad: v.humedad,
             viento_kmh: v.velocidad_viento,
-            precipitacion: v.precipitaciones_total,
+            precipitacionActual: v.precipitacion_actual ?? null,
             direccion: v.direccion_viento,
             fecha: fechaAhora,
             hora: horaAhora,
@@ -66,7 +66,7 @@ export function useVistaDatosMeteor() {
             temperatura: v.temperatura,
             humedad: v.humedad_relativa,
             viento_kmh: v.viento_intensidad,
-            precipitacion: null,
+            precipitacionActual: null,
             direccion: v.viento_direccion,
             fecha: v.fecha,
             hora: v.hora,
@@ -74,15 +74,15 @@ export function useVistaDatosMeteor() {
         }
         const combinados = reporte.data.map(d => {
           const v = vivoPorId.get(d.estacion_id)
-          if (!v) return { ...d, llovio_hoy: null }
+          if (!v) return { ...d, llueve: null }
           return {
             ...d,
             temperatura: v.temperatura,
             humedad: v.humedad,
             viento_kmh: v.viento_kmh,
             viento_10m: a10m(d.estacion_id, v.viento_kmh, d.viento_10m),
-            // WU informa el acumulado del día, no la lluvia del momento: SI si llovió algo hasta la consulta
-            llovio_hoy: v.precipitacion == null ? null : v.precipitacion > 0,
+            // precipitaciones_total no sirve acá: es la lluvia de 24 hs hasta las 9:00 (para el FWI)
+            llueve: v.precipitacionActual == null ? null : v.precipitacionActual > 0,
             direccion: v.direccion,
             fecha: v.fecha,
             hora: v.hora,

@@ -271,6 +271,8 @@ Webapp interactiva para visualizar y explorar datos del índice FWI (Fire Weathe
 - **GET** `/api/clima_actual_wu`
 - Consulta en vivo la API de Weather Underground para todas las estaciones WU activas. Puede tardar unos segundos.
 - Las estaciones con error aparecen en el campo `errores` sin interrumpir la respuesta.
+- `precipitaciones_total`: lluvia de 24 hs hasta las 9:00 (la del cálculo FWI), no la del día.
+- `precipitacion_actual`: intensidad de lluvia del momento en mm/h (`precipRate` de WU). Lo agrega la rama `precipitacion-actual-wu` del backend (`bitcotesma/apps-moviles-fwi`); mientras el servidor no la tenga, no viene.
 
 **Respuesta:**
 ```json
@@ -287,6 +289,7 @@ Webapp interactiva para visualizar y explorar datos del índice FWI (Fire Weathe
       "humedad": 68,
       "velocidad_viento": 8,
       "precipitaciones_total": 1.4,
+      "precipitacion_actual": 0.0,
       "direccion_viento": "SO",
       "latitud": -38.9,
       "mes": 6

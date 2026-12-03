@@ -100,8 +100,8 @@ export interface VistaMeteorItem {
   viento_10m: number
   direccion: string
   lluvia_ayer: number
-  // Solo en la vista en vivo: true/false según la precipitación de WU; null si no hay dato (SMN, estación caída)
-  llovio_hoy?: boolean | null
+  // Solo en la vista en vivo: si llueve en este momento; null si no hay dato (SMN, estación caída, backend sin el campo)
+  llueve?: boolean | null
   acumulado: number
   fecha: string
   hora: string
@@ -113,7 +113,10 @@ export interface ClimaActualWuItem {
   temperatura: number
   humedad: number
   velocidad_viento: number
+  // Lluvia de 24 hs hasta las 9:00 (la que usa el FWI), no la del día
   precipitaciones_total: number
+  // Intensidad de lluvia actual en mm/h (precipRate de WU). Los servidores sin actualizar no la mandan.
+  precipitacion_actual?: number | null
   direccion_viento: string
   latitud: number
   mes: number
