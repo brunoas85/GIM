@@ -26,6 +26,10 @@ interface RegistroCalculado {
 // sus columnas de este año en adelante se ignoran porque son una foto desactualizada.
 const AÑO_INICIO_CALCULO = 2026
 
+// Última columna que se muestra aunque el año todavía no haya empezado
+// (queda con "—" hasta que haya datos). Después se usa el año en curso.
+const ÚLTIMO_AÑO_MOSTRADO = 2027
+
 // Estaciones que no están en el Excel: sus años anteriores también se calculan
 // desde el historial de la BD (id de estación → primer año a calcular).
 const INICIO_CALCULO_POR_ESTACION: Record<string, number> = {
@@ -128,10 +132,10 @@ export function TablaPrecipitaciones() {
     return () => { cancelado = true }
   }, [añoActual])
 
-  const añosCalculados = useMemo(
-    () => Array.from({ length: añoActual - AÑO_INICIO_CALCULO + 1 }, (_, i) => AÑO_INICIO_CALCULO + i),
-    [añoActual]
-  )
+  const añosCalculados = useMemo(() => {
+    const último = Math.max(añoActual, ÚLTIMO_AÑO_MOSTRADO)
+    return Array.from({ length: último - AÑO_INICIO_CALCULO + 1 }, (_, i) => AÑO_INICIO_CALCULO + i)
+  }, [añoActual])
 
   const años = useMemo(
     () => [...(datos?.años ?? []), ...añosCalculados],
