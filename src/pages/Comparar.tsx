@@ -8,6 +8,11 @@ import { f1, f2 } from '../utils/formato'
 import { formatearFecha } from '../utils/fecha'
 import { obtenerConfigEstado } from '../utils/fwi'
 import { IDS_SMN } from '../hooks/useVistaDatosMeteor'
+import { useEstacionesOrdenadas } from '../hooks/useOrdenEstacionesPnl'
+import { ArmadorGraficos } from '../components/graficos/ArmadorGraficos'
+import type { ResumenEstacion } from '../types'
+
+const nombreEstacion = (e: ResumenEstacion) => e.nombre
 
 // El backend guarda el registro SMN a las 13:00, pero el FWI se calcula
 // con la medición de las 12:00: se muestra la hora real del cálculo.
@@ -79,6 +84,8 @@ function FilaEstacion({ id, onQuitar }: { id: string; onQuitar: () => void }) {
 export function Comparar() {
   const { estaciones, cargando, error } = useEstaciones()
   const [seleccionadas, setSeleccionadas] = useState<string[]>([])
+  // De norte a sur, igual que el panel
+  const ordenadas = useEstacionesOrdenadas(estaciones, nombreEstacion)
 
   const agregar = (id: string) => {
     if (!seleccionadas.includes(id)) setSeleccionadas((prev) => [...prev, id])
@@ -165,6 +172,8 @@ export function Comparar() {
           )
         })}
       </div>
+
+      {ordenadas.length > 0 && <ArmadorGraficos estaciones={ordenadas} />}
     </div>
   )
 }
