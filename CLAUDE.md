@@ -24,6 +24,34 @@ Webapp interactiva para visualizar y explorar datos del índice FWI (Fire Weathe
 
 ---
 
+## Actualización de historiales
+
+Se completan y corrigen los historiales de cada estación en el servidor, a partir de las planillas Excel del usuario.
+
+### Estado
+- **Aluminé (IALUMI4): terminada el 29/12/2026.** Se cargaron 40 días faltantes y se recalcularon índices y acumulado desde el 25/03/2025.
+- **Resto de las estaciones:** pendientes. Conviene empezar por **Quillén (IALUMI6)**, sin datos desde el 14/11/2026.
+- **Sin resolver en Aluminé:** viento de 71 km/h el 03/10/2025 (FWI 314) sin confirmar, acumulado en 0 en 2023 y 2024, y 90 fechas repetidas en 2022 y 2023.
+
+### Procedimiento
+1. Comparar la planilla con el historial del servidor y mostrarle al usuario qué falta y qué difiere. No escribir nada sin su visto bueno.
+2. Preparar un script de PowerShell con simulación, `-Prueba` (una fila) y `-Cargar`. Tiene que guardar un respaldo antes y controlar el resultado al final.
+3. El script lo corre el usuario y escribe la clave en su terminal. **Nunca pedir la clave en el chat ni guardarla en un archivo.**
+4. Bajar de nuevo el historial y verificarlo contra el respaldo y lo preparado.
+
+Los scripts y respaldos de Aluminé están en `dev/carga_alumine`, fuera de este repo. Sirven de modelo, pero no hay que volver a correrlos: tienen fijos el ID, las fechas y las excepciones de esa estación. El historial original es `respaldo_20261229_140027.csv`.
+
+### A tener en cuenta
+- Se escribe con `POST /api/estacion/<estacion_id>/editar` y el header `X-API-Key`. Crea la fila o reemplaza la de esa fecha.
+- No cargar entre las 11:30 y las 12:30: el servidor guarda el dato del día a las 12:00. Las estaciones SMN lo guardan a las 13:00.
+- El servidor exige las 16 columnas completas. La dirección del viento va en mayúsculas y en español (`SO`, no `SW`), y `-` es calma.
+- El servidor no recalcula los días siguientes: si cambia la meteorología de un día, hay que recalcular la serie desde ahí.
+- Al guardar, el servidor ordena el archivo por fecha. Como puede haber fechas repetidas, comparar por fecha y número de aparición.
+- Para recalcular se usan las fórmulas de `FWIFunctions.py` del backend (`dev/backend-ref`). Validar antes que reproduzcan las filas existentes.
+- `W 10` es `WS` por el factor de viento de la estación (1,48 en Aluminé; revisarlo en cada una). El acumulado vuelve a 0 el 1 de enero.
+
+---
+
 ## API
 
 - **IP pública del servidor:** `181.114.143.184`
