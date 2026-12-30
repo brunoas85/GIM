@@ -30,8 +30,9 @@ Se completan y corrigen los historiales de cada estación en el servidor, a part
 
 ### Estado
 - **Aluminé (IALUMI4): terminada el 29/12/2026.** Se cargaron 40 días faltantes y se recalcularon índices y acumulado desde el 25/03/2025.
-- **Resto de las estaciones:** pendientes. Conviene empezar por **Quillén (IALUMI6)**, sin datos desde el 14/11/2026.
-- **Sin resolver en Aluminé:** viento de 71 km/h el 03/10/2025 (FWI 314) sin confirmar, acumulado en 0 en 2023 y 2024, y 90 fechas repetidas en 2022 y 2023.
+- **Resto de las estaciones:** pendientes. El usuario avisa cuándo cargarlas; no proponerlo antes. Conviene empezar por **Quillén (IALUMI6)**, sin datos desde el 14/11/2026.
+- **Sin resolver en Aluminé:** viento de 71 km/h el 03/10/2025 (FWI 314) sin confirmar, y acumulado en 0 en 2023 y 2024.
+- **El historial de Aluminé vale desde el 08/09/2023** (decisión del usuario, 30/12/2026). Lo anterior no tendría que haberse cargado: no corregirlo ni completarlo, incluidas las 90 fechas repetidas de 2022 y 2023. Sus gráficos no muestran las temporadas 2021-22 y 2022-23.
 
 ### Procedimiento
 1. Comparar la planilla con el historial del servidor y mostrarle al usuario qué falta y qué difiere. No escribir nada sin su visto bueno.

@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useHistorialTemporadas } from '../../hooks/useHistorialTemporadas'
 import { GraficoLinea } from './GraficoLinea'
 import { Cargando } from '../ui/Cargando'
+import { temporadaDeFecha } from '../../utils/fecha'
 import { agregarPorDia, redondearMax, DIAS_DE_TEMPORADA, temporadaActual, etiquetaTemporada } from '../../utils/series'
 import type { RegistroHistorial } from '../../types'
 
@@ -13,6 +14,10 @@ const TEMPORADAS_DISPONIBLES = Array.from(
   { length: TEMPORADA_ACTUAL - TEMPORADA_INICIO_RED + 1 },
   (_, i) => TEMPORADA_INICIO_RED + i
 )
+// Estaciones cuyo historial vale recién desde una temporada posterior: las anteriores no se muestran.
+const PRIMERA_TEMPORADA_POR_ESTACION: Record<string, number> = {
+  IALUMI4: 2023, // Aluminé: datos válidos desde el 08/09/2023
+}
 // Paleta cualitativa: colores de familias (hue) bien separadas entre sí,
 // no variaciones de tono de un mismo color, para que cada temporada se distinga
 // de un vistazo aunque haya varias curvas superpuestas.
@@ -39,6 +44,9 @@ interface Props {
 }
 
 export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas = true, disposicion = 'vertical', escalaFija = false }: Props) {
+  const primeraTemporada = PRIMERA_TEMPORADA_POR_ESTACION[id] ?? TEMPORADA_INICIO_RED
+  const temporadasDisponibles = TEMPORADAS_DISPONIBLES.filter(t => t >= primeraTemporada)
+
   const [temporadasSeleccionadas, setTemporadasSeleccionadas] = useState<number[]>([
     TEMPORADA_ACTUAL - 1,
     TEMPORADA_ACTUAL,
@@ -115,7 +123,7 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
     return redondearMax(max)
   }, [datosGraficos, temporadasSeleccionadas, homologarEscalas])
 
-  // Dominio fijo por gráfico calculado sobre TODO el historial (no solo las temporadas tildadas),
+  // Dominio fijo por gráfico calculado sobre todas las temporadas disponibles (no solo las tildadas),
   // para que la escala de cada índice no cambie al activar/desactivar temporadas.
   const dominiosFijosPorGrafico = useMemo(() => {
     if (!escalaFija) return {}
@@ -124,18 +132,20 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
       if (cfg.dominioFijo) return
       let max = 0
       registrosCompletos.forEach(r => {
+        const temporada = temporadaDeFecha(String(r.Date ?? ''))
+        if (temporada !== null && temporada < primeraTemporada) return
         const v = cfg.getter(r)
         if (v !== null && v > max) max = v
       })
       doms[cfg.titulo] = [0, redondearMax(max)]
     })
     return doms
-  }, [escalaFija, graficos, registrosCompletos])
+  }, [escalaFija, graficos, registrosCompletos, primeraTemporada])
 
   // Botones de temporada reutilizables (se pasan al modal de cada gráfico)
   const botonesTemporada = (
     <>
-      {TEMPORADAS_DISPONIBLES.map((t, i) => {
+      {temporadasDisponibles.map(t => {
         const activo = temporadasSeleccionadas.includes(t)
         const conteo = conteos[t]
         return (
@@ -154,7 +164,7 @@ export function GraficosSeriesAnuales({ id, titulo, graficos, homologarEscalas =
           >
             <span
               className="w-2 h-2 shrink-0"
-              style={{ background: activo ? PALETA[i] : 'var(--color-neutral-300)' }}
+              style={{ background: activo ? COLORES[t] : 'var(--color-neutral-300)' }}
             />
             {etiquetaTemporada(t)}
             {conteo === 0 && (
